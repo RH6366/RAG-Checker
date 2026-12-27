@@ -52,9 +52,11 @@ sub,sup{line-height:0;font-size:.72em}
 .quiet{padding:40px 0;color:var(--soft)}
 
 /* Header */
-header{padding-top:30px}
-h1{font-size:clamp(30px,6vw,42px);line-height:1.1;letter-spacing:-.02em}
-#wave{display:block;width:100%;height:clamp(96px,20vw,150px);margin:12px 0}
+header{padding-top:26px}
+#title{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+h1{font-size:28px;line-height:1.2;letter-spacing:-.02em;white-space:nowrap}
+#countdown{font-size:17px;color:var(--soft);white-space:nowrap}
+#wave{display:block;width:calc(100% + 40px);height:clamp(96px,20vw,140px);margin:12px -20px}
 #wave path{fill:none;stroke:var(--idle);stroke-width:6;stroke-linecap:round;vector-effect:non-scaling-stroke;transition:stroke .4s}
 
 /* Counts, which stay in view and work as filters */
@@ -141,15 +143,12 @@ math{font-size:21px;math-style:normal}
   .equations{display:flex;flex-wrap:wrap;align-items:center;gap:18px 52px}
 }
 
-/* Floating subject switcher: three equal tabs. Only the one you are in shows its name, and the highlight slides to it */
-#subjects{--tab:min(110px,(100vw - 30px)/3);position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:grid;grid-template-columns:repeat(3,var(--tab));padding:5px;border-radius:30px;background:light-dark(#fffffff0,#2a1a33f2);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 0 0 1px light-dark(#26142f12,#ffffff17),0 8px 28px light-dark(#26142f2e,#0009)}
+/* Floating subject switcher: three equal icons, with a highlight that slides to the one you are in */
+#subjects{--tab:68px;position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:grid;grid-template-columns:repeat(3,var(--tab));padding:5px;border-radius:30px;background:light-dark(#fffffff0,#2a1a33f2);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 0 0 1px light-dark(#26142f12,#ffffff17),0 8px 28px light-dark(#26142f2e,#0009)}
 #subjects::before{content:"";position:absolute;top:5px;left:5px;width:var(--tab);height:44px;border-radius:22px;background:light-dark(#8445ab1a,#cfa3ea24);transform:translateX(calc(var(--at,0)*100%));transition:transform .36s cubic-bezier(.3,.7,.2,1)}
 #subjects button{position:relative;height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px;font-size:15px;font-weight:500;white-space:nowrap;color:var(--soft);transition:color .25s}
-#subjects svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#subjects span{display:grid;grid-template-columns:0fr;opacity:0;transition:grid-template-columns .36s cubic-bezier(.3,.7,.2,1),margin .36s cubic-bezier(.3,.7,.2,1),opacity .2s}
-#subjects em{font-style:normal;overflow:hidden;min-width:0}
+#subjects svg{flex:none;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #subjects [aria-pressed=true]{color:var(--tint)}
-#subjects [aria-pressed=true] span{grid-template-columns:1fr;margin-left:7px;opacity:1}
 #subjects :focus-visible{outline-offset:-2px;border-radius:22px}
 @media(pointer:coarse){body:has(textarea:focus) #subjects{display:none}} /* room for the keyboard */
 
@@ -158,7 +157,7 @@ math{font-size:21px;math-style:normal}
 </head>
 <body>
 <header class="in">
-  <h1>RAG checker</h1>
+  <div id="title"><h1 id="name">&nbsp;</h1><p id="countdown"></p></div>
   <svg id="wave" viewBox="0 0 1000 120" preserveAspectRatio="none" role="img" aria-label="A wave made of every topic, coloured by your ratings"></svg>
 </header>
 <nav><div class="in" id="counts" role="group" aria-label="Filter by rating"></div></nav>
@@ -175,24 +174,28 @@ const DATA = {"maths": "@1.01|Proof|1\n~Proof\n#a Proof by deduction and exhaust
 /* ===== subjects ===== */
 // Every subject in the app. To add one, put its topics in data/<id>.txt and add an entry here.
 // areas: the groups a section can belong to (the number after the second | on each @ line).
-// short: a shorter name for the tab, if the full one is too long.
+// short: a shorter name for the title, if the full one is too long.
 // icon: the shapes for the bottom bar, drawn on a 24 by 24 grid.
+// exams: the date of each paper in order, for the countdown.
 // stages: true if topics are marked as AS or A2 (a + after the topic's code means A2).
 const SUBJECTS = [
   {
     id: "maths", icon: '<path d="M3 13h3l3 7 5-16h7"/>',
     name: "Maths", stages: true,
-    areas: { 1: "Pure", 2: "Statistics", 3: "Mechanics" }
+    areas: { 1: "Pure", 2: "Statistics", 3: "Mechanics" },
+    exams: ["2027-05-26", "2027-06-09", "2027-06-16"]
   },
   {
     id: "physics", icon: '<circle cx="12" cy="12" r="1.2"/><ellipse cx="12" cy="12" rx="10" ry="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(120 12 12)"/>',
     name: "Physics", stages: true,
-    areas: { 1: "Paper 1", 2: "Paper 2", 3: "Paper 3" }
+    areas: { 1: "Paper 1", 2: "Paper 2", 3: "Paper 3" },
+    exams: ["2027-05-21", "2027-05-27", "2027-06-08"]
   },
   {
     id: "computer-science", icon: '<path d="M8 6l-6 6 6 6M16 6l6 6-6 6M13.5 4l-3 16"/>',
     name: "Computer science", short: "CS", stages: false,
-    areas: { 1: "Component 1", 2: "Component 2" }
+    areas: { 1: "Component 1", 2: "Component 2" },
+    exams: ["2027-06-07", "2027-06-15"]
   }
 ];
 
@@ -535,7 +538,7 @@ function draw(back) {
     const points = [];
     for (let k = 0; k <= 5; k++) {
       const x = (n + k / 5) / topics.length;
-      points.push(`${(8 + x * 984).toFixed(1)} ${(60 - 46 * Math.sin(x * Math.PI * 10)).toFixed(1)}`);
+      points.push(`${(x * 1000).toFixed(1)} ${(60 - 46 * Math.sin(x * Math.PI * 10)).toFixed(1)}`);
     }
     return `<path id="w-${t.code}" d="M${points.join("L")}"/>`;
   }).join("");
@@ -598,6 +601,21 @@ function filter() {
   keepView();
 }
 
+// Months and days until the next paper in this subject, by the date on your device.
+function timeLeft(now, exam) { // both are UTC midnights
+  const a = new Date(now), y = a.getUTCFullYear(), m = a.getUTCMonth(), d = a.getUTCDate();
+  const later = n => Date.UTC(y, m + n, Math.min(d, new Date(Date.UTC(y, m + n + 1, 0)).getUTCDate())); // 31 Jan + 1 month = 28 Feb
+  let months = 0;
+  while (later(months + 1) <= exam) months++;
+  const days = Math.round((exam - later(months)) / 864e5), say = (n, word) => n ? `${n} ${word}${n > 1 ? "s" : ""}` : "";
+  return [say(months, "month"), say(days, "day")].filter(Boolean).join(" ");
+}
+function countdown() {
+  const now = new Date(), today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const next = subject.exams.map(d => Date.parse(d)).find(d => d >= today);
+  $("countdown").textContent = !next ? "Finished" : next === today ? "Today" : next - today === 864e5 ? "Tomorrow" : timeLeft(today, next);
+}
+
 /* ---------- Moving around ---------- */
 
 function show(row, open) {
@@ -633,17 +651,19 @@ async function choose(id) {
   ({ sections, topics } = data);
   byCode = Object.fromEntries(topics.map(t => [t.code, t]));
   Object.assign(view, { subject: next.id, rating: "" });
+  $("name").textContent = subject.short || subject.name;
+  countdown();
   draw(away[next.id]);
   scrollTo({ top: 0, behavior: "instant" });
 }
 
 /* ---------- Buttons ---------- */
 
-$("subjects").innerHTML = SUBJECTS.map(s => `<button data-subject="${s.id}" aria-label="${s.name}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${s.icon}</svg><span><em>${s.short || s.name}</em></span></button>`).join("");
+$("subjects").innerHTML = SUBJECTS.map(s => `<button data-subject="${s.id}" aria-label="${s.name}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${s.icon}</svg></button>`).join("");
 $("counts").innerHTML = [["g", "green"], ["a", "amber"], ["r", "red"], ["u", "to rate"]]
   .map(([c, n]) => `<button data-c="${c}" aria-pressed="false"><span><b></b><i> ${n}</i></span></button>`).join("");
 
-const screen = () => [$("wave"), document.querySelector("main")];
+const screen = () => [$("title"), $("wave"), document.querySelector("main")];
 
 $("subjects").addEventListener("click", e => {
   const id = e.target.closest("[data-subject]")?.dataset.subject;
@@ -712,6 +732,7 @@ $("counts").addEventListener("click", e => {
 
 await choose(view.subject);
 store.connect();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) countdown(); });
 setTimeout(() => SUBJECTS.forEach(s => load(s.id).catch(() => {})), 800); // so the other subjects open at once
 
 </script>
