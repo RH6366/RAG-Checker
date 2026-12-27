@@ -61,9 +61,12 @@ h1{font-size:clamp(30px,6vw,42px);line-height:1.1;letter-spacing:-.02em}
 nav{position:sticky;top:0;z-index:2;background:var(--bg)}
 nav::after{content:"";position:absolute;inset:100% 0 auto;height:12px;background:linear-gradient(var(--bg),transparent);pointer-events:none}
 #counts{display:flex;justify-content:space-between}
-#counts button{min-height:52px;display:flex;align-items:center;gap:7px;font-size:15px;color:var(--soft)}
-#counts button::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
-#counts b{font-weight:600;color:var(--ink)}
+#counts button{min-height:52px;min-width:48px;display:flex;align-items:center;gap:8px;font-size:17px}
+#counts i{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} /* read aloud by screen readers, not shown */
+#counts button::before{content:"";width:11px;height:11px;border-radius:50%;background:var(--c)}
+#counts [data-c=u]::before{background:none;border:2px solid var(--soft)}
+#counts b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+#counts button:last-child{justify-content:flex-end}
 #counts [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--c);text-decoration-thickness:3px;text-underline-offset:7px}
 
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}
@@ -138,14 +141,15 @@ math{font-size:21px;math-style:normal}
   .equations{display:flex;flex-wrap:wrap;align-items:center;gap:18px 52px}
 }
 
-/* Floating subject switcher: icons only, with a name on the subject you are in */
-#subjects{position:fixed;width:max-content;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:flex;gap:2px;padding:5px;border-radius:30px;background:light-dark(#fffffff0,#2a1a33f2);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 0 0 1px light-dark(#26142f12,#ffffff17),0 8px 28px light-dark(#26142f2e,#0009)}
-#subjects button{height:44px;min-width:52px;padding:0 14px;display:flex;align-items:center;justify-content:center;border-radius:22px;font-size:15px;font-weight:500;white-space:nowrap;color:var(--soft);transition:background .25s,color .25s}
-#subjects svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-#subjects span{display:grid;grid-template-columns:0fr;opacity:0;transition:grid-template-columns .32s cubic-bezier(.3,.7,.2,1),margin .32s cubic-bezier(.3,.7,.2,1),opacity .25s}
+/* Floating subject switcher: three equal tabs. Only the one you are in shows its name, and the highlight slides to it */
+#subjects{--tab:min(110px,(100vw - 30px)/3);position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:3;display:grid;grid-template-columns:repeat(3,var(--tab));padding:5px;border-radius:30px;background:light-dark(#fffffff0,#2a1a33f2);-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 0 0 1px light-dark(#26142f12,#ffffff17),0 8px 28px light-dark(#26142f2e,#0009)}
+#subjects::before{content:"";position:absolute;top:5px;left:5px;width:var(--tab);height:44px;border-radius:22px;background:light-dark(#8445ab1a,#cfa3ea24);transform:translateX(calc(var(--at,0)*100%));transition:transform .36s cubic-bezier(.3,.7,.2,1)}
+#subjects button{position:relative;height:44px;display:flex;align-items:center;justify-content:center;border-radius:22px;font-size:15px;font-weight:500;white-space:nowrap;color:var(--soft);transition:color .25s}
+#subjects svg{flex:none;width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#subjects span{display:grid;grid-template-columns:0fr;opacity:0;transition:grid-template-columns .36s cubic-bezier(.3,.7,.2,1),margin .36s cubic-bezier(.3,.7,.2,1),opacity .2s}
 #subjects em{font-style:normal;overflow:hidden;min-width:0}
-#subjects [aria-pressed=true]{color:var(--tint);background:light-dark(#8445ab1a,#cfa3ea24)}
-#subjects [aria-pressed=true] span{grid-template-columns:1fr;margin-left:8px;opacity:1}
+#subjects [aria-pressed=true]{color:var(--tint)}
+#subjects [aria-pressed=true] span{grid-template-columns:1fr;margin-left:7px;opacity:1}
 #subjects :focus-visible{outline-offset:-2px;border-radius:22px}
 @media(pointer:coarse){body:has(textarea:focus) #subjects{display:none}} /* room for the keyboard */
 
@@ -161,7 +165,7 @@ math{font-size:21px;math-style:normal}
 <main class="in">
   <p id="problem" role="status" hidden></p>
   <div id="list"><p class="quiet">Loading your topics…</p></div>
-  <p id="none" class="quiet" hidden>No topics here. Tap the count again to see them all.</p>
+  <p id="none" class="quiet" hidden>No topics here. Tap the percentage again to see them all.</p>
 </main>
 <div id="subjects" role="group" aria-label="Choose a subject"></div>
 <script type="module">
@@ -171,6 +175,7 @@ const DATA = {"maths": "@1.01|Proof|1\n~Proof\n#a Proof by deduction and exhaust
 /* ===== subjects ===== */
 // Every subject in the app. To add one, put its topics in data/<id>.txt and add an entry here.
 // areas: the groups a section can belong to (the number after the second | on each @ line).
+// short: a shorter name for the tab, if the full one is too long.
 // icon: the shapes for the bottom bar, drawn on a 24 by 24 grid.
 // stages: true if topics are marked as AS or A2 (a + after the topic's code means A2).
 const SUBJECTS = [
@@ -186,7 +191,7 @@ const SUBJECTS = [
   },
   {
     id: "computer-science", icon: '<path d="M8 6l-6 6 6 6M16 6l6 6-6 6M13.5 4l-3 16"/>',
-    name: "Computer science", stages: false,
+    name: "Computer science", short: "CS", stages: false,
     areas: { 1: "Component 1", 2: "Component 2" }
   }
 ];
@@ -550,10 +555,21 @@ function paint(code) {
   if (box && document.activeElement !== box && box.value !== text) box.value = text;
 }
 
+// Whole percentages that always add up to 100. Anything above zero shows at least 1%.
+function percentages(counts, total) {
+  const out = {}, exact = Object.entries(counts).map(([c, n]) => [c, n / total * 100]);
+  for (const [c, x] of exact) out[c] = x ? Math.max(1, Math.floor(x)) : 0;
+  let left = 100 - Object.values(out).reduce((a, b) => a + b, 0);
+  for (const [c] of exact.filter(([, x]) => x > 1).sort((a, b) => b[1] % 1 - a[1] % 1)) if (left > 0) { out[c]++; left--; }
+  if (left < 0) out[exact.sort((a, b) => b[1] - a[1])[0][0]] += left;
+  return out;
+}
+
 function totals() {
   const n = { r: 0, a: 0, g: 0, u: 0 };
   for (const t of topics) n[rating(t.code) || "u"]++;
-  for (const b of $("counts").children) b.querySelector("b").textContent = n[b.dataset.c];
+  const share = percentages(n, topics.length);
+  for (const b of $("counts").children) b.querySelector("b").textContent = share[b.dataset.c] + "%";
   for (const s of sections)
     $("s-" + s.code).querySelector("small").textContent = `${s.topics.filter(t => rating(t.code)).length}/${s.topics.length}`;
 }
@@ -595,6 +611,7 @@ function show(row, open) {
 const load = async id => (loaded[id] ||= parseTopics(DATA[id]));
 
 function press(id) {
+  $("subjects").style.setProperty("--at", SUBJECTS.findIndex(s => s.id === id)); // moves the highlight
   for (const b of $("subjects").children) b.setAttribute("aria-pressed", b.dataset.subject === id);
 }
 
@@ -622,9 +639,9 @@ async function choose(id) {
 
 /* ---------- Buttons ---------- */
 
-$("subjects").innerHTML = SUBJECTS.map(s => `<button data-subject="${s.id}" aria-label="${s.name}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${s.icon}</svg><span><em>${s.name}</em></span></button>`).join("");
+$("subjects").innerHTML = SUBJECTS.map(s => `<button data-subject="${s.id}" aria-label="${s.name}" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true">${s.icon}</svg><span><em>${s.short || s.name}</em></span></button>`).join("");
 $("counts").innerHTML = [["g", "green"], ["a", "amber"], ["r", "red"], ["u", "to rate"]]
-  .map(([c, n]) => `<button data-c="${c}" aria-pressed="false"><span><b></b> ${n}</span></button>`).join("");
+  .map(([c, n]) => `<button data-c="${c}" aria-pressed="false"><span><b></b><i> ${n}</i></span></button>`).join("");
 
 const screen = () => [$("wave"), document.querySelector("main")];
 
